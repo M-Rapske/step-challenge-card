@@ -1,5 +1,5 @@
 /*! Step Challenge Card | MIT | for https://www.home-assistant.io/integrations/mobile_app */
-const VERSION = "0.1.0";
+const VERSION = "0.1.1";
 const CARD_TYPE = "step-challenge-card";
 const DOMAIN = "mobile_app";
 const MIN = 60e3, HOUR = 3600e3, DAY = 24 * HOUR;
@@ -405,8 +405,8 @@ class StepChallengeCard extends Base {
       }
       p.last = [...p.days.keys()].sort().at(-1);
     }
-    const awake = this._ready ? people.filter((p) => p.last && daysBetween(p.last, today) <= SILENT_DAYS) : people;
-    if (this._ready) for (const p of people) if (!awake.includes(p)) idle.push({ id: p.id, name: p.name, reason: "stale" });
+    const known = this._ready && !this._error, awake = known ? people.filter((p) => p.last && daysBetween(p.last, today) <= SILENT_DAYS) : people;
+    if (known) for (const p of people) if (!awake.includes(p)) idle.push({ id: p.id, name: p.name, reason: "stale" });
     this._watch = [...this._list.filter((r) => SENSOR.test(r.unique_id || "")).map((r) => r.entity_id), ...Object.keys(this._hass.states).filter((id) => id.startsWith("person."))];
     this._model = { all: awake, on: awake.filter((p) => !this._hidden.has(p.id)), idle, today };
     return this._model;
