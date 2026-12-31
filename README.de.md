@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <a href="https://hacs.xyz"><img src="https://img.shields.io/badge/HACS-Custom-41BDF5.svg" alt="HACS"></a>
+  <a href="https://hacs.xyz"><img src="https://img.shields.io/badge/HACS-Default-41BDF5.svg" alt="HACS"></a>
   <a href="https://github.com/M-Rapske/step-challenge-card/releases"><img src="https://img.shields.io/github/v/release/M-Rapske/step-challenge-card" alt="Release"></a>
   <a href="https://github.com/M-Rapske/step-challenge-card/actions/workflows/validate.yml"><img src="https://github.com/M-Rapske/step-challenge-card/actions/workflows/validate.yml/badge.svg" alt="Validate"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="MIT"></a>
@@ -32,9 +32,11 @@ Alle Bilder zeigen erfundene Beispieldaten.
 
 [![In HACS öffnen](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=M-Rapske&repository=step-challenge-card&category=plugin)
 
-1. Unter **HACS → ⋮ → Benutzerdefinierte Repositories** `https://github.com/M-Rapske/step-challenge-card` mit Typ **Dashboard** hinzufügen.
-2. **Step Challenge Card** öffnen und **Herunterladen** wählen.
+1. **HACS** öffnen und nach **Step Challenge Card** suchen.
+2. Den Eintrag öffnen und **Herunterladen** wählen.
 3. Die Seite neu laden.
+
+Noch nicht in der Suche? Lade die HACS-Daten neu oder füge `https://github.com/M-Rapske/step-challenge-card` unter **HACS → ⋮ → Benutzerdefinierte Repositories** mit Typ **Dashboard** hinzu.
 
 Falls HACS die Ressource nicht selbst einträgt, füge sie unter **Einstellungen → Dashboards → ⋮ → Ressourcen** als **JavaScript-Modul** hinzu:
 
