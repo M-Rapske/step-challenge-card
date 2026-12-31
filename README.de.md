@@ -63,6 +63,7 @@ Falls HACS die Ressource nicht selbst einträgt, füge sie unter **Einstellungen
 - **Das fällt auf:** Kopf-an-Kopf-Rennen, Tagesziel geschafft, neuer Bestwert, Serie am Ziel, noch keine Schritte gemeldet
 - **Bisherige Sieger:** gestern, letzte Woche, letzter Monat
 - **Ein- und ausblenden:** Das Auge nimmt jemanden aus dem Rennen oder holt ihn zurück. Die Auswahl wird bei deinem Home-Assistant-Benutzer gespeichert und gilt auf allen deinen Geräten.
+- **Abschnitte einklappen:** Ein Tipp auf die Überschrift klappt einen Abschnitt ein und spart Platz. Auch das wird bei deinem Home-Assistant-Benutzer gespeichert.
 - **Nur aktive Sensoren:** Ein Gerät macht nur mit, wenn sein Schrittsensor eingeschaltet ist und lesbare Werte liefert. Alle anderen stehen mit Grund in einer eingeklappten Liste.
 - **Analyse:** Schritte pro Tag, Abstand zur Spitze, Vergleichstabelle, Wochentage, Monatssieger und Rekorde für 7 Tage, 30 Tage oder 12 Monate
 - Hell und dunkel, grafischer Editor, Kilometer oder Meilen

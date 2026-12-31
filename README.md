@@ -63,6 +63,7 @@ Copy `step-challenge-card.js` to `/config/www/` and add `/local/step-challenge-c
 - **Worth a look:** neck and neck, daily goal reached, personal best, goal streak, no steps reported yet
 - **Previous winners:** yesterday, last week, last month
 - **Show and hide:** tap the eye to take someone out of the race or put them back. The choice is stored in your Home Assistant user, so it applies on all your devices.
+- **Collapsible sections:** tap a heading to fold a section and save space. This is stored in your Home Assistant user as well.
 - **Only active sensors:** devices only take part if their steps sensor is turned on and delivers readable values. All others are listed in a collapsed list with the reason.
 - **Analysis:** steps per day, distance to the lead, comparison table, weekdays, monthly winners and records for 7 days, 30 days or 12 months
 - Light and dark, visual editor, kilometres or miles

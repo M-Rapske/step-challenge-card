@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0
+
+- Alle Abschnitte in Übersicht und Analyse lassen sich einklappen, um Platz zu sparen. Der Zustand gilt pro Benutzer auf allen Geräten.
+
+All sections in the overview and the analysis can be collapsed to save space. The state is stored per user and applies on every device.
+
 ## 0.1.1
 
 - Kann der Verlauf nicht geladen werden, fallen Teilnehmer nicht mehr fälschlich als „seit über 7 Tagen keine Schritte“ aus dem Rennen

@@ -1,5 +1,5 @@
 /*! Step Challenge Card | MIT | for https://www.home-assistant.io/integrations/mobile_app */
-const VERSION = "0.1.1";
+const VERSION = "0.2.0";
 const CARD_TYPE = "step-challenge-card";
 const DOMAIN = "mobile_app";
 const MIN = 60e3, HOUR = 3600e3, DAY = 24 * HOUR;
@@ -284,13 +284,13 @@ svg.p { overflow:visible; } svg.p path { fill:none; stroke-linejoin:round; strok
 .cols { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); gap:0 32px; align-items:start; }
 .scroll { overflow-x:auto; margin-top:8px; } table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; } th { font-size:13px; font-weight:400; color:var(--muted); text-align:right; vertical-align:bottom; padding:6px 0 6px 12px; } td { padding:9px 0 9px 12px; border-top:1px solid var(--line); text-align:right; white-space:nowrap; } th:first-child,td:first-child { padding-left:0; text-align:left; } td small { color:var(--muted); }
 .msg { padding:48px 20px; text-align:center; color:var(--muted); } .msg b { display:block; color:var(--ink); font-size:16px; }
-section { margin-top:28px; } .sechead { display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:8px 12px; margin-bottom:10px; }
+section { margin-top:20px; } .shut { margin-top:0; border-top:1px solid var(--line); } .fold { display:flex; align-items:center; gap:8px; width:100%; min-height:44px; padding:0; border:0; background:none; font-weight:600; text-align:left; } .fold .i { color:var(--muted); transition:transform .2s; transform:rotate(-90deg); } .fold[aria-expanded=false] .i { transform:rotate(90deg); } .fold small { min-width:22px; padding:1px 7px; border-radius:11px; background:var(--tint); color:var(--muted); font-size:13px; text-align:center; } section > h3 .fold .i { margin-left:auto; } .fold + div > .notes,.fold + div > .tiles { margin-top:4px; } .sechead { display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:8px 12px; margin-bottom:10px; }
 dl { margin:8px 0 0; } dl div { display:flex; justify-content:space-between; gap:14px; padding:9px 0; border-top:1px solid var(--line); } dl div:first-child { border-top:0; } dt { min-width:0; } dd { margin:0; text-align:right; font-weight:600; font-variant-numeric:tabular-nums; } dd small { display:block; font-size:13px; font-weight:400; color:var(--muted); }
 .c0 { --c:var(--p0); } .c1 { --c:var(--p1); } .c2 { --c:var(--p2); } .c3 { --c:var(--p3); } .c4 { --c:var(--p4); } .c5 { --c:var(--p5); } .c6 { --c:var(--p6); } .c7 { --c:var(--p7); } .c8 { --c:var(--p8); }
 .face { position:relative; flex:none; display:inline-flex; align-items:center; justify-content:center; width:38px; height:38px; border-radius:50%; border:3px solid var(--c); background:color-mix(in srgb,var(--c) 26%,var(--surface)); color:var(--ink); font-size:13px; font-weight:700; line-height:1; overflow:hidden; } .face img { width:100%; height:100%; object-fit:cover; }
 .dot { flex:none; display:inline-block; width:11px; height:11px; border-radius:50%; background:var(--c); } .who { display:inline-flex; align-items:center; gap:8px; }
 .controls { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-top:16px; }
-.race { --c:var(--muted); margin-top:12px; padding:20px; border-radius:20px; background:linear-gradient(155deg,color-mix(in srgb,var(--c) 24%,var(--surface)),color-mix(in srgb,var(--c) 7%,var(--surface)) 75%); }
+.race { --c:var(--muted); margin:12px 0; padding:20px; border-radius:20px; background:linear-gradient(155deg,color-mix(in srgb,var(--c) 24%,var(--surface)),color-mix(in srgb,var(--c) 7%,var(--surface)) 75%); }
 .top { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; } .top > div { min-width:0; }
 .cond { display:flex; align-items:center; gap:8px; font-size:16px; font-weight:600; font-variant-numeric:tabular-nums; } .cond .i { width:26px; height:26px; color:var(--c); }
 .lead { display:block; margin-top:8px; font-size:36px; font-weight:600; line-height:1.1; letter-spacing:-.025em; overflow-wrap:anywhere; } .behind { display:block; margin-top:4px; min-height:20px; color:var(--muted); font-variant-numeric:tabular-nums; }
@@ -337,7 +337,7 @@ class StepChallengeCard extends Base {
   constructor() {
     super();
     this.attachShadow({ mode: "open" });
-    this._config = {}; this._slots = new Map(); this._hidden = new Set(); this._range = 7; this._stats = {}; this._raw = {}; this._seen = new Set();
+    this._config = {}; this._slots = new Map(); this._hidden = new Set(); this._folded = new Set(); this._range = 7; this._stats = {}; this._raw = {}; this._seen = new Set();
     this.shadowRoot.innerHTML = `<style>${STYLE}</style><ha-card><div class="wrap"></div></ha-card>`;
     this._wrap = this.shadowRoot.querySelector(".wrap");
     this.shadowRoot.addEventListener("click", (e) => this._click(e));
@@ -418,7 +418,7 @@ class StepChallengeCard extends Base {
   }
   async _fetch() {
     const ws = (q) => this._hass.callWS(q), now = Date.now();
-    if (!this._prefs) { this._prefs = true; try { const r = await ws({ type: "frontend/get_user_data", key: STORE }); if (Array.isArray(r?.value?.hidden)) this._hidden = new Set(r.value.hidden); } catch (error) { console.warn(`${CARD_TYPE}: user data`, error); } }
+    if (!this._prefs) { this._prefs = true; try { const r = await ws({ type: "frontend/get_user_data", key: STORE }); if (Array.isArray(r?.value?.hidden)) this._hidden = new Set(r.value.hidden); if (Array.isArray(r?.value?.folded)) this._folded = new Set(r.value.folded); } catch (error) { console.warn(`${CARD_TYPE}: user data`, error); } }
     if (!this._list || this._listFor !== this._hass.entities) { // the list with the unique IDs is only read again when an entity changes
       if (this._listError && now - this._listAt < MIN) return;
       const mark = this._hass.entities; this._listAt = now;
@@ -470,6 +470,10 @@ class StepChallengeCard extends Base {
       if (left) slot.el.querySelector(".scroll").scrollLeft = left;
     }
   }
+
+  /** Start of a section that can be folded. Close it with </div></section>. While folded it shows how much is inside. */
+  _fold(id, title, count) { const shut = this._folded.has(id); return `<section${shut ? ' class="shut"' : ""}>${this._foldHead(id, title, count)}<div${shut ? " hidden" : ""}>`; }
+  _foldHead(id, title, count) { const shut = this._folded.has(id); return `<h3><button class="fold" data-fold="${id}" data-key="f-${id}" aria-expanded="${!shut}">${title}${shut && count ? `<small>${count}</small>` : ""}${icon("chevron")}</button></h3>`; }
 
   /* ---------- race ---------- */
   /** Only the frame of the race. Numbers and positions are set by _place, so that nothing jumps. */
@@ -538,7 +542,7 @@ class StepChallengeCard extends Base {
     const runs = m.on.map((p) => [p, currentStreak(p.days, this._goal, m.today)]).filter(([, n]) => n >= 3).sort((x, y) => y[1] - x[1]); if (runs.length) add("ok", "streak", "streak", runs[0][0].name, t.nDays(runs[0][1]));
     const quiet = m.on.filter((p) => !p.days.has(m.today)); if (quiet.length && Date.now() - dayStart(m.today, this._zone) > 10 * HOUR) add("warn", "phone", "quiet", this._names(quiet.map((p) => p.name)));
     const shown = this._allNotes ? list : list.slice(0, 3), rest = list.length - 3;
-    return `<section><h3>${t.notes}</h3>${list.length ? `<ul class="notes">${shown.map((n) => `<li><div class="note">${icon(n.ic, `s-${n.level}`)}<div><b>${n.title}</b><span>${esc(n.text)}</span></div></div></li>`).join("")}</ul>${rest > 0 ? `<button class="link" data-act="notes" data-key="notes">${this._allNotes ? t.fewer : t.moreNotes(rest)}</button>` : ""}` : `<div class="notes"><div class="note">${icon("check", "s-ok")}<div>${t.allFine}</div></div></div>`}</section>`;
+    return `${this._fold("notes", t.notes, list.length)}${list.length ? `<ul class="notes">${shown.map((n) => `<li><div class="note">${icon(n.ic, `s-${n.level}`)}<div><b>${n.title}</b><span>${esc(n.text)}</span></div></div></li>`).join("")}</ul>${rest > 0 ? `<button class="link" data-act="notes" data-key="notes">${this._allNotes ? t.fewer : t.moreNotes(rest)}</button>` : ""}` : `<div class="notes"><div class="note">${icon("check", "s-ok")}<div>${t.allFine}</div></div></div>`}</div></section>`;
   }
   _winnersHtml(m) {
     const t = this.t, tiles = ["yesterday", "lastWeek", "lastMonth"].map((k) => {
@@ -546,14 +550,14 @@ class StepChallengeCard extends Base {
       const tie = r[0].v === r[1].v, champ = r[0];
       return `<div class="tile"><span class="tname">${icon("trophy")}${t[k]}</span><div class="champ">${this._face(champ.p)}<div><b>${tie ? t.tie : esc(champ.p.name)}</b><small>${this._s(t.alone, champ.v)}</small></div></div><ol class="places">${r.slice(tie ? 0 : 1, 4).map((x, i) => `<li><b>${tie && i < 2 ? 1 : i + (tie ? 1 : 2)}</b><span>${esc(x.p.name)}</span>${this._n(x.v)}</li>`).join("")}</ol></div>`;
     }).join("");
-    return tiles ? `<section><h3>${t.winners}</h3><div class="tiles">${tiles}</div></section>` : "";
+    return tiles ? `${this._fold("winners", t.winners)}<div class="tiles">${tiles}</div></div></section>` : "";
   }
   _peopleHtml(m) {
     const t = this.t;
-    return `<section><h3>${t.people}</h3><ul class="list wide">${m.all.map((p) => {
+    return `${this._fold("people", t.people, m.on.length)}<ul class="list wide">${m.all.map((p) => {
       const on = !this._hidden.has(p.id), v = p.days.get(m.today), s = currentStreak(p.days, this._goal, m.today), pc = v ? (v / this._goal) * 100 : 0;
       return `<li class="c${p.color} ${on ? "" : "off"}">${this._face(p)}<div class="info"><b>${esc(p.name)}</b><small>${on ? [v ? t.ofGoal(this._pct(Math.floor(pc))) : t.noToday, s > 1 ? t.streak(s) : ""].filter(Boolean).join(" · ") : t.hidden}</small><small>${esc([...new Set(p.devices)].join(", "))}</small>${on ? `<span class="meter"><i style="width:${clamp(pc, 0, 100).toFixed(1)}%"></i></span>` : ""}</div><button class="eye" data-toggle="${esc(p.id)}" data-key="e-${esc(p.id)}" aria-pressed="${on}" aria-label="${esc(p.name)}: ${on ? t.hide : t.show}" title="${on ? t.hide : t.show}">${icon(on ? "eye" : "eyeoff")}</button></li>`;
-    }).join("")}</ul></section>`;
+    }).join("")}</ul></div></section>`;
   }
   _idleHtml(m) {
     const t = this.t; if (!m.idle.length || this._config.show_inactive === false) return "";
@@ -564,14 +568,14 @@ class StepChallengeCard extends Base {
   _drawAnalysis(m) {
     const t = this.t, to = addDays(m.today, -1), from = addDays(m.today, -this._range), on = m.on, parts = [];
     parts.push(["chips", `<div class="chips" role="group" aria-label="${t.people}">${m.all.map((p) => { const v = !this._hidden.has(p.id); return `<button class="chip c${p.color}" data-toggle="${esc(p.id)}" data-key="c-${esc(p.id)}" aria-pressed="${v}"><i class="dot"></i>${esc(p.name)}${icon(v ? "eye" : "eyeoff")}</button>`; }).join("")}</div>`]);
-    const head = (sub) => `<div class="sechead"><div><h3>${t.key}</h3><p class="sub">${sub}</p></div><div class="seg" role="group" aria-label="${t.range}">${[[7, t.d7], [30, t.d30], [365, t.y1]].map(([k, l]) => `<button data-range="${k}" data-key="g-${k}" aria-pressed="${this._range === k}">${l}</button>`).join("")}</div></div>`;
+    const head = (sub, fold) => `<div class="sechead"><div>${fold ? this._foldHead("key", t.key) : `<h3>${t.key}</h3>`}<p class="sub"${fold && this._folded.has("key") ? " hidden" : ""}>${sub}</p></div><div class="seg" role="group" aria-label="${t.range}">${[[7, t.d7], [30, t.d30], [365, t.y1]].map(([k, l]) => `<button data-range="${k}" data-key="g-${k}" aria-pressed="${this._range === k}">${l}</button>`).join("")}</div></div>`;
     const r = ranking(on, from, to);
     if (!r.length) { parts.push(["key", `<section>${head(!on.length ? t.allHidden : this._error ? t.histErr : t.histNone)}</section>`]); return parts; }
     const inSpan = (p) => [...p.days].filter(([k]) => k >= from && k <= to).sort(([a], [b]) => (a < b ? -1 : 1)), rows = r.map(({ p, v }) => { const d = inSpan(p), best = d.reduce((x, y) => (y[1] > x[1] ? y : x)); return { p, v, d, best, avg: v / d.length, goal: d.filter(([, s]) => s >= this._goal).length }; });
     const { wins } = dayWins(on, from, to), top = rows.reduce((x, y) => (y.best[1] > x.best[1] ? y : x)), all = sumOf(rows.map((x) => x.v)), begin = rows.map((x) => x.d[0][0]).sort()[0], fact = (a, b, c = "") => `<div class="fact"><span>${a}</span><b>${b}</b><small>${c}</small></div>`;
-    parts.push(["key", `<section>${head(t.full)}<div class="facts">${fact(t.first, r[1]?.v === r[0].v ? t.tie : esc(r[0].p.name), r[1] && r[1].v !== r[0].v ? esc(this._s(t.ahead, r[0].v - r[1].v, r[1].p.name)) : this._s(t.alone, r[0].v))}${fact(t.total, this._n(all), this._far(all))}${fact(t.best, this._n(top.best[1]), `${esc(top.p.name)}, ${this._day(top.best[0], this._range > 300)}`)}${fact(t.goalDays, this._n(sumOf(rows.map((x) => x.goal))), t.goalDay(this._n(this._goal)))}</div>${daysBetween(from, begin) > 2 ? `<p class="hint">${t.since(this._day(begin, true))}</p>` : ""}</section>`]);
+    parts.push(["key", `<section>${head(t.full, true)}<div${this._folded.has("key") ? " hidden" : ""}><div class="facts">${fact(t.first, r[1]?.v === r[0].v ? t.tie : esc(r[0].p.name), r[1] && r[1].v !== r[0].v ? esc(this._s(t.ahead, r[0].v - r[1].v, r[1].p.name)) : this._s(t.alone, r[0].v))}${fact(t.total, this._n(all), this._far(all))}${fact(t.best, this._n(top.best[1]), `${esc(top.p.name)}, ${this._day(top.best[0], this._range > 300)}`)}${fact(t.goalDays, this._n(sumOf(rows.map((x) => x.goal))), t.goalDay(this._n(this._goal)))}</div>${daysBetween(from, begin) > 2 ? `<p class="hint">${t.since(this._day(begin, true))}</p>` : ""}</div></section>`]);
     parts.push(["charts", this._charts(rows, from, to)]);
-    parts.push(["compare", `<section><h3>${t.compare}</h3>${this._table([t.person, t.sum, t.avg, t.best, t.goalDays, ...(rows.length > 1 ? [t.wins] : [])], rows.map((x) => [this._who(x.p), this._n(x.v), this._n(x.avg), this._n(x.best[1]), `${x.goal}<small> / ${x.d.length}</small>`, ...(rows.length > 1 ? [wins.get(x.p.id)] : [])]))}</section>`]);
+    parts.push(["compare", `${this._fold("compare", t.compare)}${this._table([t.person, t.sum, t.avg, t.best, t.goalDays, ...(rows.length > 1 ? [t.wins] : [])], rows.map((x) => [this._who(x.p), this._n(x.v), this._n(x.avg), this._n(x.best[1]), `${x.goal}<small> / ${x.d.length}</small>`, ...(rows.length > 1 ? [wins.get(x.p.id)] : [])]))}</div></section>`]);
     if (this._range > 7) parts.push(["week", this._weekdays(rows)]);
     parts.push(["year", this._year(m)]);
     return parts;
@@ -591,7 +595,7 @@ class StepChallengeCard extends Base {
     const gaps = sums.map(([p, l]) => [p, l.map((v, i) => [i, v - Math.max(...sums.map(([, x]) => x[i]))])]), low = Math.min(...gaps.flatMap(([, l]) => l.map((x) => x[1])));
     this._hoverAt = (q) => { const i = clamp(Math.floor(q * n), 0, n - 1), j = year ? span.findIndex(([a, z]) => i >= a && i <= z) : i; return [`<b>${year ? this._date(`${months[j]}-15`, { month: "long", year: "numeric" }) : this._date(keys[i], { weekday: "short", day: "numeric", month: "short" })}</b>`, ...daily.map(([p, l]) => `${esc(p.name)} <b>${l[j][1] == null ? "–" : this._n(l[j][1])}</b>`)].join(" · "); };
     const xs = year ? span.map(([i, z], k) => [(i + z + 1) / 2, this._date(`${months[k]}-15`, { month: "short" }), k]).filter(([, , k]) => k % 2) : keys.map((k, i) => [i + 0.5, n === 7 ? this._date(k, { weekday: "short" }) : this._day(k), i]).filter(([, , i]) => n === 7 || i % 7 === 3);
-    return `<section><h3>${t.history}</h3><div class="legend">${rows.map((r) => `<span class="c${r.p.color}"><i class="dot"></i>${esc(r.p.name)}</span>`).join("")}</div><div class="charts"><p class="read">&nbsp;</p>${plot(year ? t.perMonth : t.perDay, "", 180, 0, high, daily)}${rows.length > 1 && low < 0 ? plot(t.gap, t.gapSub, 130, low * 1.06, -low * 0.04, gaps) : ""}<div class="xs">${xs.map(([x, l]) => `<span style="left:${((x / n) * 100).toFixed(2)}%">${l}</span>`).join("")}</div></div></section>`;
+    return `${this._fold("history", t.history)}<div class="legend">${rows.map((r) => `<span class="c${r.p.color}"><i class="dot"></i>${esc(r.p.name)}</span>`).join("")}</div><div class="charts"><p class="read">&nbsp;</p>${plot(year ? t.perMonth : t.perDay, "", 180, 0, high, daily)}${rows.length > 1 && low < 0 ? plot(t.gap, t.gapSub, 130, low * 1.06, -low * 0.04, gaps) : ""}<div class="xs">${xs.map(([x, l]) => `<span style="left:${((x / n) * 100).toFixed(2)}%">${l}</span>`).join("")}</div></div></div></section>`;
   }
   _hover(e) {
     const box = e?.composedPath().find((x) => x.classList?.contains("charts")), plot = box?.querySelector(".area");
@@ -601,19 +605,21 @@ class StepChallengeCard extends Base {
   }
   _weekdays(rows) {
     const t = this.t, order = Array.from({ length: 7 }, (_, i) => (this._first + i) % 7), mean = rows.map((r) => order.map((w) => { const l = r.d.filter(([k]) => weekdayOf(k) === w); return l.length ? sumOf(l.map((x) => x[1])) / l.length : null; })), max = Math.max(...mean.flat()), min = Math.min(...mean.flat().filter((x) => x != null));
-    return `<section><h3>${t.weekdays}</h3><p class="sub">${t.weekdaysSub}</p>${this._table([t.weekday, ...rows.map((r) => esc(r.p.name))], order.map((w, i) => [this._date(addDays("2026-02-01", w), { weekday: "short" }), ...mean.map((l) => (l[i] == null ? "–" : { heat: Math.round(4 + ((l[i] - min) / (max - min || 1)) * 46), text: this._n(l[i]) }))]), "heat")}</section>`;
+    return `${this._fold("weekdays", t.weekdays)}<p class="sub">${t.weekdaysSub}</p>${this._table([t.weekday, ...rows.map((r) => esc(r.p.name))], order.map((w, i) => [this._date(addDays("2026-02-01", w), { weekday: "short" }), ...mean.map((l) => (l[i] == null ? "–" : { heat: Math.round(4 + ((l[i] - min) / (max - min || 1)) * 46), text: this._n(l[i]) }))]), "heat")}</div></section>`;
   }
   _year(m) {
     const t = this.t, on = m.on, goal = this._goal, from = addDays(m.today, -365), months = [...new Set(keysFrom(from, m.today).map((k) => k.slice(0, 7)))].reverse().slice(0, 12), label = (k) => this._date(`${k}-15`, { month: "long", ...(k.slice(0, 4) === m.today.slice(0, 4) ? {} : { year: "numeric" }) });
     const rows = months.map((k, i) => [k, i, ranking(on, `${k}-01`, `${k}-31`)]).filter(([, , r]) => r.length), one = (x) => (x ? `${this._who(x.p)}<br><small>${this._n(x.v)}</small>` : "–");
-    const table = on.length > 1 && rows.some(([, , r]) => r.length > 1) ? `<section><h3>${t.months}</h3>${this._table([t.month, t.first, t.second], rows.map(([k, i, r]) => [`${esc(label(k))}${i ? "" : `<br><small>${t.running}</small>`}`, one(r[0]), one(r[1])]))}</section>` : "";
+    const table = on.length > 1 && rows.some(([, , r]) => r.length > 1) ? `${this._fold("months", t.months)}${this._table([t.month, t.first, t.second], rows.map(([k, i, r]) => [`${esc(label(k))}${i ? "" : `<br><small>${t.running}</small>`}`, one(r[0]), one(r[1])]))}</div></section>` : "";
     const best = on.flatMap((p) => [...p.days].filter(([k]) => k >= from).map(([k, v]) => ({ p, k, v }))).reduce((a, b) => (!a || b.v > a.v ? b : a), null); if (!best) return table;
     let week = null; for (let k = spanOf("week", m.today, this._first)[0]; k >= from; k = addDays(k, -7)) { const x = ranking(on, k, addDays(k, 6))[0]; if (x && (!week || x.v > week.v)) week = { ...x, k }; }
     const run = on.map((p) => ({ p, s: longestStreak(p.days, goal, from, m.today) })).filter((x) => x.s).sort((a, b) => b.s.n - a.s.n)[0], { close } = dayWins(on, from, addDays(m.today, -1)), cell = (a, b, c) => `<div><dt>${a}</dt><dd>${b}<small>${c}</small></dd></div>`;
-    return `${table}<section><h3>${t.records}</h3><dl>${cell(t.best, this._s(t.alone, best.v), `${esc(best.p.name)}, ${this._day(best.k, true)}`)}${week ? cell(t.bestWeek, this._s(t.alone, week.v), `${esc(week.p.name)}, ${this._day(week.k)} – ${this._day(addDays(week.k, 6) > m.today ? m.today : addDays(week.k, 6), true)}`) : ""}${run?.s.n > 1 ? cell(t.longest, t.nDays(run.s.n), `${esc(run.p.name)}, ${this._day(run.s.from)} – ${this._day(run.s.to, true)}`) : ""}${close ? cell(t.closest, esc(this._s(t.alone, close.gap)), `${esc(close.a.name)} – ${esc(close.b.name)}, ${this._day(close.key, true)}`) : ""}</dl></section>`;
+    return `${table}${this._fold("records", t.records)}<dl>${cell(t.best, this._s(t.alone, best.v), `${esc(best.p.name)}, ${this._day(best.k, true)}`)}${week ? cell(t.bestWeek, this._s(t.alone, week.v), `${esc(week.p.name)}, ${this._day(week.k)} – ${this._day(addDays(week.k, 6) > m.today ? m.today : addDays(week.k, 6), true)}`) : ""}${run?.s.n > 1 ? cell(t.longest, t.nDays(run.s.n), `${esc(run.p.name)}, ${this._day(run.s.from)} – ${this._day(run.s.to, true)}`) : ""}${close ? cell(t.closest, esc(this._s(t.alone, close.gap)), `${esc(close.a.name)} – ${esc(close.b.name)}, ${this._day(close.key, true)}`) : ""}</dl></div></section>`;
   }
 
   /* ---------- actions ---------- */
+  /** Stored per user in Home Assistant, so it applies on every device. */
+  _save() { this._hass.callWS({ type: "frontend/set_user_data", key: STORE, value: { hidden: [...this._hidden], folded: [...this._folded] } }).catch((error) => console.warn(`${CARD_TYPE}: user data`, error)); }
   _click(e) {
     const el = e.target.closest?.("button"); if (!el) return; const d = el.dataset;
     if (d.view) { this._view = d.view; this._draw(); }
@@ -624,8 +630,9 @@ class StepChallengeCard extends Base {
     else if (d.act === "idle") { this._openIdle = !this._openIdle; this._draw(); }
     else if (d.toggle) {
       this._stop(); if (!this._hidden.delete(d.toggle)) this._hidden.add(d.toggle); this._model = null; this._draw();
-      this._hass.callWS({ type: "frontend/set_user_data", key: STORE, value: { hidden: [...this._hidden] } }).catch((error) => console.warn(`${CARD_TYPE}: user data`, error)); // stored per user, so it applies on every device
+      this._save();
     }
+    else if (d.fold) { if (!this._folded.delete(d.fold)) this._folded.add(d.fold); this._draw(); this._save(); }
     else if (d.info) this.dispatchEvent(new CustomEvent("hass-more-info", { bubbles: true, composed: true, detail: { entityId: d.info } }));
   }
 }
